@@ -47,6 +47,8 @@ List the consequential decisions that are still open, such as the stack, hosting
 
 ## 3. Init
 
+`init` owns Git initialization. If the target has no `.git`, it runs `git init -b main` and the plan shows `git-init`. Do not run `git init` yourself: it can create the wrong default branch.
+
 ```bash
 python3 "$KIT/scripts/starter.py" init "$T" --answers answers.json --dry-run
 python3 "$KIT/scripts/starter.py" init "$T" --answers answers.json

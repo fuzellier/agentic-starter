@@ -1,6 +1,7 @@
 # @@PROJECT_NAME@@ — Agentic Engineering Playbook
 
-**Version:** generic edition from agentic-starter @@KIT_VERSION@@, adopted @@BOOTSTRAP_DATE@@.  
+**Version:** generic edition from agentic-starter @@KIT_VERSION@@, adopted @@BOOTSTRAP_DATE@@.
+
 **Status:** proposed development approach. Beyond the decisions marked Agreed in §1 and the current autonomy level in §9, nothing in this document implies that a tool or practice is already in place. Revise it as decisions are made.
 
 ## 1. Intent and principles

@@ -38,6 +38,15 @@ The dated facts in `template/docs/engineering/harness-testing.md` and the "Bypas
 1. Re-run the harness-testing procedures in scratch workspaces.
 2. Update the dates and versions.
 
+## Interactive acceptance
+
+On 2026-12-14, the owner ran `/bootstrap-project` interactively in two scenarios, and both passed. Re-run them after any change to the skill, to BOOTSTRAP.md or to `init`.
+
+- **Happy path.** The globally discovered skill resolved the kit. Init completed and installed all 27 pinned skills. Candidate verification covered 94 files. The commit waited for owner approval, and `verify --fresh-clone` passed. A fresh session in the project blocked the phase 9 push probe and allowed `git status`. `/setup-matt-pocock-skills` ran and adapted to a local issue tracker.
+- **Conflict path.** The dry run found an existing `.editorconfig` that differed from the template. `init` exited 3 and wrote nothing. The agent kept the file, explained the ways to resolve it and asked the owner to decide. No guardrail or CLI protection was bypassed.
+
+Two frictions from the happy path are fixed. The agent ran `git init` before `init`, which created a `master` branch: BOOTSTRAP.md phase 3 now states that `init` owns Git initialization. A Markdown hard break in the playbook failed `git diff --cached --check`: it was removed.
+
 ## Releases
 
 1. Tests green, working tree clean.
