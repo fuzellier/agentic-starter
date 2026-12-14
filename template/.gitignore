@@ -1,0 +1,30 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Claude Code local state
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
+
+# Operating system files (macOS, Windows, WSL)
+.DS_Store
+Thumbs.db
+desktop.ini
+*:Zone.Identifier
+
+# Editors
+.idea/
+.vscode/
+*.swp
+*~
+
+# Caches, logs and temporary files
+.cache/
+*.log
+*.tmp

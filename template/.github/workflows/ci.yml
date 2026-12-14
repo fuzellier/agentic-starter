@@ -1,0 +1,93 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# An explicit `bash` runs steps with `-eo pipefail`. The implicit default
+# (`bash -e`) would let `gitleaks ... | tee` hide a failed scan.
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PRE_COMMIT_VERSION: "4.7.0"
+  UV_VERSION: "0.10.10"
+  # Must match the gitleaks rev in .pre-commit-config.yaml (checked below).
+  GITLEAKS_VERSION: "8.30.1"
+  GITLEAKS_COMMIT: "83d9cd684c87d95d656c1458ef04895a7f1cbd8e"
+  GITLEAKS_SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+
+jobs:
+  pre-commit:
+    name: Repository checks (pre-commit)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: false
+
+      # The gitleaks hook only scans staged changes, so it is a no-op here.
+      # The secret-scan job scans the full history instead.
+      - name: Run pre-commit on all files
+        env:
+          SKIP: gitleaks
+        run: uvx "pre-commit@${PRE_COMMIT_VERSION}" run --all-files --show-diff-on-failure
+
+  secret-scan:
+    name: Secret scan (git history)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # All branches, tags and their full history.
+
+      - name: Check gitleaks pins match .pre-commit-config.yaml
+        run: |
+          expected="rev: ${GITLEAKS_COMMIT} # frozen: v${GITLEAKS_VERSION}"
+          actual=$(grep -A1 'repo: https://github.com/gitleaks/gitleaks' .pre-commit-config.yaml | grep -oE 'rev: .*')
+          if [ "${actual}" != "${expected}" ]; then
+            echo "::error::gitleaks pins diverge. pre-commit: '${actual}'; CI expects: '${expected}'."
+            echo "Update GITLEAKS_VERSION, GITLEAKS_COMMIT and GITLEAKS_SHA256 in this workflow."
+            exit 1
+          fi
+
+      - name: Install gitleaks (checksum-verified release)
+        run: |
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSL -o "${RUNNER_TEMP}/${archive}" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${archive}"
+          echo "${GITLEAKS_SHA256}  ${RUNNER_TEMP}/${archive}" | sha256sum --check --strict
+          tar -xzf "${RUNNER_TEMP}/${archive}" -C "${RUNNER_TEMP}" gitleaks
+          "${RUNNER_TEMP}/gitleaks" version
+
+      # Scope: every commit reachable from any fetched ref or HEAD, which includes
+      # the tested revision (for pull requests, the merge commit) and its history.
+      - name: Scan git history
+        run: |
+          echo "Tested revision: $(git rev-parse HEAD)"
+          expected=$(git rev-list --all --no-merges --count)
+          "${RUNNER_TEMP}/gitleaks" git --redact --verbose --no-banner --no-color \
+            --log-opts="--full-history --all" . 2>&1 | tee "${RUNNER_TEMP}/gitleaks.log"
+          scanned=$(grep -oE '[0-9]+ commits scanned' "${RUNNER_TEMP}/gitleaks.log" | grep -oE '^[0-9]+')
+          echo "Commits scanned: ${scanned}; non-merge commits reachable: ${expected}"
+          if [ "${scanned:-0}" -lt "${expected}" ]; then
+            echo "::error::gitleaks scanned fewer commits than are reachable."
+            exit 1
+          fi

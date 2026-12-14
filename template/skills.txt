@@ -1,0 +1,32 @@
+# Upstream skills installed by `starter.py skills`. Read by the kit, not copied into projects.
+# Change pins deliberately and record the change in CHANGELOG.md (see docs/MAINTAINING.md).
+installer: skills@1.11.0
+source: mattpocock/skills@dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf
+
+ask-matt
+code-review
+codebase-design
+diagnosing-bugs
+domain-modeling
+grill-me
+grill-with-docs
+grilling
+handoff
+implement
+implement-spec
+improve-codebase-architecture
+pr
+prototype
+research
+retro
+setup-matt-pocock-skills
+tdd
+teach
+to-questionnaire
+to-spec
+to-tickets
+triage
+wait-what
+wayfinder
+wizard
+writing-for-agents

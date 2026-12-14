@@ -1,0 +1,40 @@
+name: Kit
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: kit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Kit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # Tags, for the kit version.
+
+      # uv provides uvx, which the verify integration test uses to run the pinned pre-commit.
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.10.10"
+          enable-cache: false
+
+      - name: Run kit tests
+        run: |
+          git config --global user.name "kit-ci"
+          git config --global user.email "kit-ci@localhost"
+          python3 -B -m unittest discover -s tests -v

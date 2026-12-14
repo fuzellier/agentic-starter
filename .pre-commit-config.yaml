@@ -1,0 +1,45 @@
+# Stack-independent commit-time checks. Setup and usage: README.md.
+# Update pinned revisions with: pre-commit autoupdate --freeze
+minimum_pre_commit_version: "4.0.0"
+
+# Vendored upstream skills (.claude/skills/) and their lock file are excluded from
+# fixers and style checks only, so their provenance hashes stay valid. Validators
+# and secret scanning still apply to them.
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c # frozen: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+        exclude: ^(\.claude/skills/|skills-lock\.json$)
+      - id: end-of-file-fixer
+        exclude: ^(\.claude/skills/|skills-lock\.json$)
+      - id: check-yaml
+      - id: check-json
+      - id: check-toml
+      - id: check-merge-conflict
+        args: [--assume-in-merge] # Also catch markers outside an active merge.
+      - id: check-added-large-files
+        args: [--maxkb=500, --enforce-all]
+      - id: check-case-conflict
+      - id: check-illegal-windows-names
+      - id: check-executables-have-shebangs
+        exclude: ^\.claude/skills/
+      - id: check-shebang-scripts-are-executable
+        exclude: ^\.claude/skills/
+
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: 83d9cd684c87d95d656c1458ef04895a7f1cbd8e # frozen: v8.30.1
+    hooks:
+      # Scans the staged changes of each commit. CI scans the full history.
+      - id: gitleaks
+
+  - repo: local
+    hooks:
+      - id: guardrail-tests
+        name: Claude Code git guardrail regression tests
+        entry: python .claude/hooks/test_block_dangerous_git.py
+        language: python
+        files: ^\.claude/(hooks/|settings\.json$)
+        pass_filenames: false

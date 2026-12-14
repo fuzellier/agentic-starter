@@ -1,0 +1,32 @@
+# Weekly version updates for the engineering baseline. No auto-merge: every
+# update is reviewed and merged by a human.
+# A gitleaks bump in .pre-commit-config.yaml also needs GITLEAKS_VERSION,
+# GITLEAKS_COMMIT and GITLEAKS_SHA256 updated in .github/workflows/ci.yml;
+# CI fails until they match.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    cooldown:
+      default-days: 7 # Skip releases younger than a week.
+    commit-message:
+      prefix: ci
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+  - package-ecosystem: pre-commit
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    cooldown:
+      default-days: 7 # Skip releases younger than a week.
+    commit-message:
+      prefix: chore
+    groups:
+      pre-commit-hooks:
+        patterns: ["*"]
